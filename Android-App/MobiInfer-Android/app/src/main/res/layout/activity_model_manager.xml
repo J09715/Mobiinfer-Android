@@ -186,6 +186,16 @@
                 android:text="@string/local_import_title" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_open_market"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="4dp"
+                android:minHeight="48dp"
+                android:text="@string/market_entry" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_h3_video"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

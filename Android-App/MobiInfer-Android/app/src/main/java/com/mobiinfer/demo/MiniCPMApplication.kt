@@ -59,6 +59,8 @@ class MiniCPMApplication : Application() {
                 ScannedModelRegistry.refresh(this@MiniCPMApplication)
             }.onFailure { Log.w("LocalModels", "Could not refresh imported models", it) }
         }
+        runCatching { com.mobiinfer.demo.market.MarketRepository.get(this).warmUpAsync() }
+            .onFailure { Log.w(TAG, "Market warm-up not started", it) }
         DebugLogBridge.install(this)
         // Persistent pipeline trail: logcat is flooded by the DSP driver while
         // an image model runs, and process deaths must not erase the evidence.

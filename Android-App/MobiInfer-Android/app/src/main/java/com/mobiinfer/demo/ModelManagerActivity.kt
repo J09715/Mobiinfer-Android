@@ -196,6 +196,9 @@ class ModelManagerActivity : AppCompatActivity() {
         setupDeviceCapabilityCard()
         setupModelList()
         ModelImportController(this, ::refreshStates)
+        findViewById<View>(R.id.btn_open_market).setOnClickListener {
+            startActivity(Intent(this, com.mobiinfer.demo.market.MarketActivity::class.java))
+        }
         setupOrphanedModelStorage()
         setupVisionResolution()
         setupImageScale()

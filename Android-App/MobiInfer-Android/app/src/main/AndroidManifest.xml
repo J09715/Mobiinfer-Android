@@ -121,6 +121,15 @@
             android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".market.MarketActivity"
+            android:screenOrientation="portrait"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|density"
+            android:label="@string/market_title"
+            android:parentActivityName=".ModelManagerActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".H3VideoActivity"
             android:screenOrientation="portrait"
             android:exported="false"

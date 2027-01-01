@@ -77,7 +77,22 @@ object GgufMetadataReader {
         }
     }
 
-    internal fun read(input: InputStream, checkCancelled: () -> Unit = {}): Metadata? {
+    internal fun read(input: InputStream, checkCancelled: () -> Unit = {}): Metadata? =
+        readInternal(input, checkCancelled, lenient = false)
+
+    /**
+     * Best-effort variant for truncated streams such as an HTTP Range probe of
+     * a remote GGUF header. Stops at the first unexpected end-of-stream and
+     * returns whatever fields were decoded before that point.
+     */
+    internal fun readLenient(input: InputStream): Metadata? =
+        readInternal(input, {}, lenient = true)
+
+    private fun readInternal(
+        input: InputStream,
+        checkCancelled: () -> Unit,
+        lenient: Boolean,
+    ): Metadata? {
         if (readByte(input) != MAGIC_0 || readByte(input) != MAGIC_1 ||
             readByte(input) != MAGIC_2 || readByte(input) != MAGIC_3
         ) {
@@ -105,6 +120,7 @@ object GgufMetadataReader {
 
         for (i in 0 until kvCount) {
             checkCancelled()
+            try {
             val keyLen = readUInt64(input)
             if (keyLen <= 0L || keyLen > MAX_KEY_LENGTH) return null
             val key = readStringBytes(input, keyLen.toInt())
@@ -162,6 +178,10 @@ object GgufMetadataReader {
                         skipValue(input, valueType, checkCancelled)
                     }
                 }
+            }
+            } catch (_: java.io.IOException) {
+                if (!lenient) throw EOFException("Truncated GGUF metadata")
+                break
             }
         }
         return Metadata(
