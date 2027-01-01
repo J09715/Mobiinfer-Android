@@ -1231,4 +1231,7 @@
     <string name="market_sort_size">Kleinste zuerst</string>
     <string name="market_sort_downloads">Meistgeladen</string>
     <string name="market_badge_local">Auf Gerät</string>
+    <string name="market_filters">Filter</string>
+    <string name="market_filters_active">Filter · %1$d aktiv</string>
+    <string name="market_tts_hint">Verwendung: Nach dem Download dieses Modell in der Modellliste wählen – die Sprachseite öffnet sich automatisch.</string>
 </resources>

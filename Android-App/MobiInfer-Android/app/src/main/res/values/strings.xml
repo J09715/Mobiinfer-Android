@@ -1297,4 +1297,7 @@
     <string name="market_sort_size">Smallest first</string>
     <string name="market_sort_downloads">Most downloaded</string>
     <string name="market_badge_local">On device</string>
+    <string name="market_filters">Filters</string>
+    <string name="market_filters_active">Filters · %1$d active</string>
+    <string name="market_tts_hint">Usage: after download, pick this model in the chat model list — the app opens the speech page automatically.</string>
 </resources>

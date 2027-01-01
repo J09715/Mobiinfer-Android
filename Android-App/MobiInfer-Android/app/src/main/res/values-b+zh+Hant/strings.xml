@@ -1295,4 +1295,7 @@
     <string name="market_sort_size">體積最小</string>
     <string name="market_sort_downloads">下載最多</string>
     <string name="market_badge_local">本機</string>
+    <string name="market_filters">篩選</string>
+    <string name="market_filters_active">篩選 · 已選 %1$d 項</string>
+    <string name="market_tts_hint">使用方法：下載完成後，在主頁模型列表中選擇該模型，會自動進入語音合成頁。</string>
 </resources>

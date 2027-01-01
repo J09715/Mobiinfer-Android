@@ -1295,4 +1295,7 @@
     <string name="market_sort_size">体积最小</string>
     <string name="market_sort_downloads">下载最多</string>
     <string name="market_badge_local">本机</string>
+    <string name="market_filters">筛选</string>
+    <string name="market_filters_active">筛选 · 已选 %1$d 项</string>
+    <string name="market_tts_hint">使用方法：下载完成后，在主页模型列表中选择该模型，会自动进入语音合成页。</string>
 </resources>

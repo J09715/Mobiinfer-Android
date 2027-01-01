@@ -80,6 +80,10 @@ class MarketActivity : AppCompatActivity() {
     private lateinit var btnSearch: MaterialButton
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var layoutSortFilters: LinearLayout
+    private lateinit var headerMarketFilters: LinearLayout
+    private lateinit var tvMarketFiltersLabel: TextView
+    private lateinit var tvMarketFiltersArrow: TextView
+    private var filtersExpanded: Boolean = false
 
     private val localeSync = com.mobiinfer.demo.LocaleSyncDelegate()
 
@@ -156,6 +160,10 @@ class MarketActivity : AppCompatActivity() {
         btnSearch = findViewById(R.id.btn_market_search)
         swipeRefresh = findViewById(R.id.swipe_market_refresh)
         layoutSortFilters = findViewById(R.id.layout_market_sort_filters)
+        headerMarketFilters = findViewById(R.id.header_market_filters)
+        tvMarketFiltersLabel = findViewById(R.id.tv_market_filters_label)
+        tvMarketFiltersArrow = findViewById(R.id.tv_market_filters_arrow)
+        headerMarketFilters.setOnClickListener { toggleFilters() }
 
         adapter = MarketAdapter(onAction = ::onRowAction, onDetail = ::showDetail)
         recycler.layoutManager = LinearLayoutManager(this)
@@ -190,6 +198,29 @@ class MarketActivity : AppCompatActivity() {
         }
     }
 
+    private fun toggleFilters() {
+        filtersExpanded = !filtersExpanded
+        findViewById<LinearLayout>(R.id.layout_market_filters).visibility =
+            if (filtersExpanded) View.VISIBLE else View.GONE
+        tvMarketFiltersArrow.text = if (filtersExpanded) "\u25BE" else "\u25B8"
+    }
+
+    private fun activeFilterCount(): Int = listOfNotNull(
+        selectedType,
+        selectedBackend,
+        selectedSize,
+    ).size + if (searchQuery.isNotBlank()) 1 else 0
+
+    private fun renderFilterHeader() {
+        if (!::tvMarketFiltersLabel.isInitialized) return
+        val active = activeFilterCount()
+        tvMarketFiltersLabel.text = if (active > 0) {
+            getString(R.string.market_filters_active, active)
+        } else {
+            getString(R.string.market_filters)
+        }
+    }
+
     private fun refreshNow() {
         lifecycleScope.launch {
             runCatchingNonCancellation { repo.refresh(force = true, includeProbe = true) }
@@ -216,6 +247,14 @@ class MarketActivity : AppCompatActivity() {
             val outcome = runCatchingNonCancellation { repo.searchRemote(query) }
                 .getOrElse { MarketProbeOutcome(emptyList(), 0) }
             searchingRemote = false
+            if (outcome.entries.isNotEmpty()) {
+                // Make the confirmed results visible even when the current
+                // backend / type / size filters would hide them.
+                selectedBackend = null
+                selectedType = null
+                selectedSize = null
+                setupFilters()
+            }
             render()
             val message = if (outcome.entries.isNotEmpty()) {
                 getString(R.string.market_search_found, outcome.entries.size)
@@ -353,6 +392,7 @@ class MarketActivity : AppCompatActivity() {
             getString(R.string.market_profile_line, "—", "—", "—", "—")
         }
         renderStatus()
+        renderFilterHeader()
         btnRefresh.isEnabled = !state.refreshing
         if (swipeRefresh.isRefreshing != state.refreshing) {
             swipeRefresh.isRefreshing = state.refreshing
@@ -413,7 +453,6 @@ class MarketActivity : AppCompatActivity() {
 
     private fun matchesQuery(entry: MarketEntry): Boolean {
         if (searchQuery.isBlank()) return true
-        val needle = searchQuery.lowercase()
         val haystack = buildList {
             add(entry.title)
             add(entry.id)
@@ -425,8 +464,14 @@ class MarketActivity : AppCompatActivity() {
             entry.builtinModelId?.let(::add)
             entry.localModelId?.let(::add)
             addAll(entry.tags)
-        }
-        return haystack.any { it.lowercase().contains(needle) }
+        }.joinToString(" ").lowercase()
+            .replace('-', ' ').replace('_', ' ').replace('.', ' ')
+        // Token match: "granite guardian 8b" must hit "granite-guardian-3b".
+        val tokens = searchQuery.lowercase()
+            .split(Regex("[\\s\\-_.]+"))
+            .filter { it.length >= 2 }
+        if (tokens.isEmpty()) return true
+        return tokens.any { token -> haystack.contains(token) }
     }
 
     // Download-size buckets, unrelated to the device RAM tier table.
@@ -647,6 +692,9 @@ class MarketActivity : AppCompatActivity() {
             append(filesText)
             entry.notes?.takeIf { it.isNotBlank() }?.let { notes ->
                 append("\n\n").append(getString(R.string.market_detail_notes, notes))
+            }
+            if (entry.type == MarketModelType.TTS) {
+                append("\n\n").append(getString(R.string.market_tts_hint))
             }
         }
         val builder = AlertDialog.Builder(this)

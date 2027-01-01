@@ -564,7 +564,7 @@
       },
       "license": "apache-2.0",
       "verifiedBy": "builtin",
-      "notes": "语音合成模型，BaseLM 与 Acoustic 两个 GGUF 需放在同一目录。",
+      "notes": "语音合成模型（VoxCPM2 BaseLM + Acoustic 两个 GGUF 会下载到同一目录）。下载完成后在主页模型列表选择该模型，会自动进入语音合成页；不出现在对话模型里是正常现象。",
       "hf": {
         "downloads": 1800,
         "likes": 45,
