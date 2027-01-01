@@ -801,6 +801,15 @@ class ModelManagerActivity : AppCompatActivity() {
     /** Chips are built from [PrefillProgress.CONTEXT_PRESETS] so the ladder stays 2K..1M. */
     private val contextPresetChips = LinkedHashMap<Int, Chip>()
 
+    // Cached once in [setupContextSize]; a chip click may still fire while the
+    // activity hierarchy is being rebuilt (recreate/config change), where a
+    // fresh findViewById would return null and crash (observed NPE at the
+    // preset-chip click on API 37). The size is applied before any view sync,
+    // so a detached view only skips the visual update.
+    private var contextSliderView: Slider? = null
+    private var contextValueView: TextView? = null
+    private var contextKvHintView: TextView? = null
+
     private fun buildContextPresetChips(group: ChipGroup, maxSize: Int) {
         group.removeAllViews()
         contextPresetChips.clear()
@@ -822,9 +831,7 @@ class ModelManagerActivity : AppCompatActivity() {
                     val allowedMax = LlamaEngine.getMaxContextSize(this@ModelManagerActivity)
                     if (preset <= allowedMax) {
                         LlamaEngine.setContextSize(this@ModelManagerActivity, preset)
-                        syncContextSlider(
-                            findViewById(R.id.slider_context_size), allowedMax, preset
-                        )
+                        contextSliderView?.let { syncContextSlider(it, allowedMax, preset) }
                         refreshContextPresets()
                     }
                 }
@@ -893,12 +900,16 @@ class ModelManagerActivity : AppCompatActivity() {
     }
 
     private fun setupContextSize() {
-        val slider = findViewById<Slider>(R.id.slider_context_size)
-        val valueView = findViewById<TextView>(R.id.tv_context_size_value)
+        val slider = findViewById<Slider>(R.id.slider_context_size) ?: return
+        val valueView = findViewById<TextView>(R.id.tv_context_size_value) ?: return
         val kvHintView = findViewById<TextView>(R.id.tv_context_size_kv_hint)
+        val chipGroup = findViewById<ChipGroup>(R.id.chip_group_context_presets) ?: return
+        contextSliderView = slider
+        contextValueView = valueView
+        contextKvHintView = kvHintView
         val maxSize = LlamaEngine.getMaxContextSize(this)
         val size = LlamaEngine.getContextSize(this)
-        buildContextPresetChips(findViewById(R.id.chip_group_context_presets), maxSize)
+        buildContextPresetChips(chipGroup, maxSize)
         fun showValue(tokens: Int) {
             valueView.text = getString(R.string.context_size_value, tokens)
             updateContextHintView(kvHintView, tokens)
@@ -940,16 +951,16 @@ class ModelManagerActivity : AppCompatActivity() {
     private fun refreshContextPresets() {
         val maxSize = LlamaEngine.getMaxContextSize(this)
         val currentSize = LlamaEngine.getContextSize(this)
-        syncContextSlider(findViewById(R.id.slider_context_size), maxSize, currentSize)
+        contextSliderView?.let { syncContextSlider(it, maxSize, currentSize) }
         for ((preset, chip) in contextPresetChips) {
             val supported = preset <= maxSize
             chip.isEnabled = supported
             chip.alpha = if (supported) 1f else 0.4f
             styleContextPresetChip(chip, currentSize == preset)
         }
-        findViewById<TextView>(R.id.tv_context_size_value).text =
+        contextValueView?.text =
             getString(R.string.context_size_value, currentSize)
-        updateContextHintView(findViewById(R.id.tv_context_size_kv_hint), currentSize)
+        contextKvHintView?.let { updateContextHintView(it, currentSize) }
     }
 
     private fun setupSamplingTemperature() {
