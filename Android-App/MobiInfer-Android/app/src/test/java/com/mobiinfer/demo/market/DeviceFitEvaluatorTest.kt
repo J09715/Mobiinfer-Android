@@ -168,6 +168,23 @@ class DeviceFitEvaluatorTest {
     }
 
     @Test
+    fun thirdPartyTiledBundleKeepsNpuAndGetsPerfectForVerifiedFamily() {
+        val tiled = entry(
+            family = "qwen35moe",
+            format = MarketFormat.TILED_MOE,
+            builtinModelId = null,
+        )
+        assertEquals(
+            setOf(RuntimeBackend.NPU_HEXAGON),
+            DeviceFitEvaluator.declaredBackends(tiled),
+        )
+        val result = DeviceFitEvaluator.evaluate(profile(), tiled)
+        assertEquals(MarketFitLevel.PERFECT, result.level)
+        assertEquals(RuntimeBackend.NPU_HEXAGON, result.backend)
+        assertTrue(result.reasons.any { it.code == MarketReasonCode.NPU_TILED_VERIFIED })
+    }
+
+    @Test
     fun missingBackendIsNotRecommended() {
         val npuOnly = entry(builtinModelId = "qwen35-35b-a3b-q3km")
         val result = DeviceFitEvaluator.evaluate(

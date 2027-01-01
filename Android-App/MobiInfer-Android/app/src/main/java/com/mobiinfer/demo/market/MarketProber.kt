@@ -98,6 +98,56 @@ class MarketProber(
         return MarketProbeOutcome(entries, maxRequests - budget.left, skipped)
     }
 
+    /**
+     * User-initiated search: queries the HuggingFace model API with [query],
+     * then runs every candidate through the exact same probe + filter pipeline
+     * as background discovery. Returns only entries that passed all checks;
+     * rejected repositories are listed in [MarketProbeOutcome.skipped].
+     */
+    suspend fun search(query: String, nowIso: String, maxResults: Int = 6): MarketProbeOutcome {
+        val trimmed = query.trim()
+        if (trimmed.length < 2) return MarketProbeOutcome(emptyList(), 0)
+        val budget = Budget(maxRequests)
+        val entries = ArrayList<MarketEntry>()
+        val skipped = ArrayList<String>()
+        val candidates = ArrayList<Candidate>()
+        try {
+            if (!budget.take()) return MarketProbeOutcome(emptyList(), 0)
+            val url = "$HF_API/models?search=${percentEncode(trimmed)}&filter=gguf" +
+                "&sort=downloads&direction=-1&limit=$maxResults"
+            val response = transport.request(url)
+            if (!response.isSuccess) return MarketProbeOutcome(emptyList(), 1)
+            val array = parseArray(response.body) ?: return MarketProbeOutcome(emptyList(), 1)
+            val seen = HashSet<String>()
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val repo = obj.optString("id").ifBlank { obj.optString("modelId") }
+                if (repo.isBlank() || !seen.add(repo.lowercase())) continue
+                val tags = stringList(obj.optJSONArray("tags"))
+                if (isExcludedRepo(repo, tags)) {
+                    skipped += repo
+                    continue
+                }
+                candidates += Candidate(
+                    repo = repo,
+                    downloads = obj.optLong("downloads", 0L),
+                    likes = obj.optLong("likes", 0L),
+                    lastModified = obj.optString("lastModified").takeIf { it.isNotBlank() },
+                    tags = tags,
+                )
+                if (candidates.size >= maxResults) break
+            }
+            for (candidate in candidates) {
+                if (budget.left < 2) break
+                val entry = probeCandidate(candidate, budget, nowIso, skipped) ?: continue
+                entries += entry
+            }
+        } catch (_: BudgetExceeded) {
+            // Return whatever was confirmed before the budget ran out.
+        }
+        return MarketProbeOutcome(entries, maxRequests - budget.left, skipped)
+    }
+
     private suspend fun probeCandidate(
         candidate: Candidate,
         budget: Budget,

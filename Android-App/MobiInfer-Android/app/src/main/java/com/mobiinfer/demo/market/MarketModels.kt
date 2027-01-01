@@ -56,6 +56,8 @@ data class MarketEntry(
     val hfLikes: Long? = null,
     val hfLastModified: String? = null,
     val builtinModelId: String? = null,
+    /** Set for rows synthesized from [com.mobiinfer.demo.ScannedModelRegistry] (not from the index). */
+    val localModelId: String? = null,
     val tags: List<String> = emptyList(),
     val minRamGb: Double? = null,
     val minFreeStorageGb: Double? = null,
@@ -72,6 +74,7 @@ data class MarketEntry(
     val isTextLike: Boolean get() = format == MarketFormat.GGUF || format == MarketFormat.TILED_MOE
     val isVerifiedFamily: Boolean get() = family.lowercase() in DeviceFitEvaluator.VERIFIED_FAMILIES
     val isBuiltin: Boolean get() = !builtinModelId.isNullOrBlank()
+    val isLocalModel: Boolean get() = !localModelId.isNullOrBlank()
 }
 
 /** Everything the fit rules need to know about the current device. */

@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -23,7 +25,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
 import com.mobiinfer.demo.AdaptiveColumnLayout
 import com.mobiinfer.demo.DownloadNotificationPrompt
 import com.mobiinfer.demo.HexagonArch
@@ -56,6 +60,12 @@ class MarketActivity : AppCompatActivity() {
         HUGE(R.string.market_size_huge),
     }
 
+    private enum class SortMode(val labelRes: Int) {
+        RECOMMENDED(R.string.market_sort_recommended),
+        SIZE(R.string.market_sort_size),
+        DOWNLOADS(R.string.market_sort_downloads),
+    }
+
     private lateinit var repo: MarketRepository
     private lateinit var adapter: MarketAdapter
     private lateinit var tvProfile: TextView
@@ -66,6 +76,10 @@ class MarketActivity : AppCompatActivity() {
     private lateinit var layoutSizeFilters: LinearLayout
     private lateinit var recycler: RecyclerView
     private lateinit var tvEmpty: TextView
+    private lateinit var etSearch: TextInputEditText
+    private lateinit var btnSearch: MaterialButton
+    private lateinit var swipeRefresh: SwipeRefreshLayout
+    private lateinit var layoutSortFilters: LinearLayout
 
     private val localeSync = com.mobiinfer.demo.LocaleSyncDelegate()
 
@@ -76,6 +90,9 @@ class MarketActivity : AppCompatActivity() {
     private var selectedType: MarketModelType? = null
     private var selectedBackend: RuntimeBackend? = null
     private var selectedSize: SizeBucket? = null
+    private var sortMode: SortMode = SortMode.RECOMMENDED
+    private var searchQuery: String = ""
+    private var searchingRemote: Boolean = false
 
     private var pendingBuiltinDownload: Pair<String, RuntimeBackend>? = null
 
@@ -122,6 +139,7 @@ class MarketActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (localeSync.syncOnResume(this)) return
+        if (::adapter.isInitialized) render()
     }
 
     private fun bindViews() {
@@ -134,16 +152,77 @@ class MarketActivity : AppCompatActivity() {
         layoutSizeFilters = findViewById(R.id.layout_market_size_filters)
         recycler = findViewById(R.id.recycler_market)
         tvEmpty = findViewById(R.id.tv_market_empty)
+        etSearch = findViewById(R.id.et_market_search)
+        btnSearch = findViewById(R.id.btn_market_search)
+        swipeRefresh = findViewById(R.id.swipe_market_refresh)
+        layoutSortFilters = findViewById(R.id.layout_market_sort_filters)
 
         adapter = MarketAdapter(onAction = ::onRowAction, onDetail = ::showDetail)
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter
 
-        btnRefresh.setOnClickListener {
-            lifecycleScope.launch {
-                runCatchingNonCancellation { repo.refresh(force = true, includeProbe = true) }
-                    .onFailure { Log.w(TAG, "Manual market refresh failed", it) }
+        btnRefresh.setOnClickListener { refreshNow() }
+        swipeRefresh.setColorSchemeResources(R.color.model_card_brand)
+        swipeRefresh.setOnRefreshListener { refreshNow() }
+        etSearch.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                hideKeyboard()
+                triggerRemoteSearch()
+                true
+            } else {
+                false
             }
+        }
+        etSearch.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val query = s?.toString().orEmpty().trim()
+                if (query != searchQuery) {
+                    searchQuery = query
+                    render()
+                }
+            }
+        })
+        btnSearch.setOnClickListener {
+            hideKeyboard()
+            triggerRemoteSearch()
+        }
+    }
+
+    private fun refreshNow() {
+        lifecycleScope.launch {
+            runCatchingNonCancellation { repo.refresh(force = true, includeProbe = true) }
+                .onFailure { Log.w(TAG, "Manual market refresh failed", it) }
+        }
+    }
+
+    private fun hideKeyboard() {
+        val manager = getSystemService(InputMethodManager::class.java) ?: return
+        manager.hideSoftInputFromWindow(etSearch.windowToken, 0)
+        etSearch.clearFocus()
+    }
+
+    private fun triggerRemoteSearch() {
+        val query = searchQuery.trim()
+        if (searchingRemote) return
+        if (query.length < 2) {
+            Toast.makeText(this, R.string.market_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        searchingRemote = true
+        renderStatus()
+        lifecycleScope.launch {
+            val outcome = runCatchingNonCancellation { repo.searchRemote(query) }
+                .getOrElse { MarketProbeOutcome(emptyList(), 0) }
+            searchingRemote = false
+            render()
+            val message = if (outcome.entries.isNotEmpty()) {
+                getString(R.string.market_search_found, outcome.entries.size)
+            } else {
+                getString(R.string.market_search_no_result, outcome.skipped.size)
+            }
+            Toast.makeText(this@MarketActivity, message, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -171,6 +250,15 @@ class MarketActivity : AppCompatActivity() {
             selectedSize = value
             syncChipSelection(layoutSizeFilters, value)
             render()
+        }
+
+        val sortOptions = SortMode.entries.map { it to getString(it.labelRes) }
+        buildChipRow(layoutSortFilters, sortOptions, sortMode) { value ->
+            if (value != null) {
+                sortMode = value
+                syncChipSelection(layoutSortFilters, value)
+                render()
+            }
         }
     }
 
@@ -264,7 +352,21 @@ class MarketActivity : AppCompatActivity() {
         } else {
             getString(R.string.market_profile_line, "—", "—", "—", "—")
         }
+        renderStatus()
+        btnRefresh.isEnabled = !state.refreshing
+        if (swipeRefresh.isRefreshing != state.refreshing) {
+            swipeRefresh.isRefreshing = state.refreshing
+        }
+
+        val rows = buildRows(state)
+        adapter.submitList(rows)
+        tvEmpty.isVisible = state.loaded && rows.isEmpty()
+    }
+
+    private fun renderStatus() {
+        val state = marketState
         tvStatus.text = when {
+            searchingRemote -> getString(R.string.market_searching)
             state.refreshing -> getString(R.string.market_status_refreshing)
             state.updatedAtMs > 0L -> getString(
                 R.string.market_status_line,
@@ -273,17 +375,33 @@ class MarketActivity : AppCompatActivity() {
             )
             else -> getString(R.string.market_status_bundled)
         }
-        btnRefresh.isEnabled = !state.refreshing
-
-        val rows = buildRows(state)
-        adapter.submitList(rows)
-        tvEmpty.isVisible = state.loaded && rows.isEmpty()
     }
 
-    private fun buildRows(state: MarketState): List<MarketRow> =
-        state.evaluations
-            .filter { matchesFilters(it) }
+    private fun buildRows(state: MarketState): List<MarketRow> {
+        val profile = state.profile
+        val localEvaluations = if (profile != null) {
+            LocalModelMarket.evaluate(profile, ScannedModelRegistry.models())
+        } else {
+            emptyList()
+        }
+        val localRows = localEvaluations
+            .filter { matchesFilters(it) && matchesQuery(it.entry) }
             .map { toRow(it) }
+        val marketRows = state.evaluations
+            .filter { matchesFilters(it) && matchesQuery(it.entry) }
+            .map { toRow(it) }
+        val combined = localRows + marketRows
+        return when (sortMode) {
+            SortMode.RECOMMENDED -> combined
+            SortMode.SIZE -> combined.sortedWith(
+                compareBy<MarketRow> { it.entry.isLocalModel }.thenBy { it.entry.totalBytes }
+            )
+            SortMode.DOWNLOADS -> combined.sortedWith(
+                compareBy<MarketRow> { it.entry.isLocalModel }
+                    .thenByDescending { it.entry.hfDownloads ?: -1L }
+            )
+        }
+    }
 
     private fun matchesFilters(evaluation: MarketEvaluation): Boolean {
         val entry = evaluation.entry
@@ -291,6 +409,24 @@ class MarketActivity : AppCompatActivity() {
         if (selectedBackend != null && evaluation.fit.backend != selectedBackend) return false
         if (selectedSize != null && bucketFor(entry.totalBytes) != selectedSize) return false
         return true
+    }
+
+    private fun matchesQuery(entry: MarketEntry): Boolean {
+        if (searchQuery.isBlank()) return true
+        val needle = searchQuery.lowercase()
+        val haystack = buildList {
+            add(entry.title)
+            add(entry.id)
+            add(entry.family)
+            add(entry.architecture)
+            add(entry.quant)
+            entry.source.hfRepo?.let(::add)
+            entry.source.msRepo?.let(::add)
+            entry.builtinModelId?.let(::add)
+            entry.localModelId?.let(::add)
+            addAll(entry.tags)
+        }
+        return haystack.any { it.lowercase().contains(needle) }
     }
 
     // Download-size buckets, unrelated to the device RAM tier table.
@@ -308,6 +444,17 @@ class MarketActivity : AppCompatActivity() {
         val reasonText = MarketTextFormatter.reasonLine(this, fit)
         val installed = isInstalled(entry)
         val builtinId = entry.builtinModelId
+        if (entry.isLocalModel) {
+            return MarketRow(
+                entry = entry,
+                fit = fit,
+                action = MarketRowAction.INSTALLED,
+                actionLabel = getString(R.string.market_action_installed),
+                installed = true,
+                reasonText = reasonText,
+                typeLabel = "${getString(R.string.market_badge_local)} · $typeLabel",
+            )
+        }
         if (entry.isBuiltin && !builtinId.isNullOrBlank()) {
             val status = ModelDownloadController.statusFor(builtinId)
             return when {
@@ -408,6 +555,7 @@ class MarketActivity : AppCompatActivity() {
     }
 
     private fun isInstalled(entry: MarketEntry): Boolean {
+        if (entry.isLocalModel) return true
         if (entry.isBuiltin) {
             val id = entry.builtinModelId ?: return false
             return RuntimeBackend.entries.any { backend ->
@@ -508,7 +656,7 @@ class MarketActivity : AppCompatActivity() {
         sourceUrl(entry)?.let { url ->
             builder.setNeutralButton(R.string.market_detail_open_source) { _, _ -> openUrl(url) }
         }
-        if (row.installed && !entry.isBuiltin) {
+        if (row.installed && !entry.isBuiltin && !entry.isLocalModel) {
             builder.setNegativeButton(R.string.market_detail_delete) { _, _ -> confirmDelete(entry) }
         }
         builder.show()

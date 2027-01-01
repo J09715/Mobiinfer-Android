@@ -1286,4 +1286,13 @@
     <string name="market_detail_delete">删除本地文件</string>
     <string name="market_detail_delete_confirm">删除 %1$s 的本地文件？</string>
     <string name="market_detail_close">关闭</string>
+    <string name="market_search_hint">搜索名称 / 架构 / 仓库</string>
+    <string name="market_search_remote">联网搜索</string>
+    <string name="market_searching">正在搜索 HuggingFace…</string>
+    <string name="market_search_found">找到 %1$d 个可运行模型</string>
+    <string name="market_search_no_result">没有找到可运行模型（%1$d 个仓库未通过筛选）</string>
+    <string name="market_sort_recommended">适配优先</string>
+    <string name="market_sort_size">体积最小</string>
+    <string name="market_sort_downloads">下载最多</string>
+    <string name="market_badge_local">本机</string>
 </resources>

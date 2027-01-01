@@ -391,6 +391,7 @@ dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation("androidx.coordinatorlayout:coordinatorlayout:1.2.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 
     // Markdown rendering for AI streaming responses (headings, bold, lists, code, tables, etc.)
     implementation("io.noties.markwon:core:4.6.2")

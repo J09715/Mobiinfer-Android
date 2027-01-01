@@ -216,7 +216,7 @@ object DeviceFitEvaluator {
     fun declaredBackends(entry: MarketEntry): Set<RuntimeBackend> = when {
         entry.isBuiltin -> entry.backendHints
         entry.format == MarketFormat.GGUF -> entry.backendHints - RuntimeBackend.NPU_HEXAGON
-        else -> entry.backendHints - RuntimeBackend.NPU_HEXAGON
+        else -> entry.backendHints
     }
 
     private fun pickBackend(usable: Set<RuntimeBackend>): RuntimeBackend = when {

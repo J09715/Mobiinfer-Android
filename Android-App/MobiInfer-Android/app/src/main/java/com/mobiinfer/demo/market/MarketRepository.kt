@@ -186,6 +186,33 @@ class MarketRepository private constructor(
         }
     }
 
+    /**
+     * User-initiated HuggingFace search. Confirmed entries are merged into the
+     * probed cache and re-ranked immediately; rejected repositories come back
+     * in [MarketProbeOutcome.skipped] so the UI can explain why they are absent.
+     */
+    suspend fun searchRemote(query: String): MarketProbeOutcome = lock.withLock {
+        val now = clock()
+        val outcome = try {
+            prober.search(query, isoNow(now))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Market search failed", e)
+            return MarketProbeOutcome(emptyList(), 0)
+        }
+        if (outcome.entries.isNotEmpty()) {
+            val probed = readCache(probedFile())
+            val merged = (probed + outcome.entries)
+                .groupBy { it.id }
+                .map { it.value.last() }
+            writeCache(probedFile(), merged, isoNow(now))
+            metaPrefs.edit().putLong(KEY_LAST_PROBE, now).apply()
+            reevaluateLocked()
+        }
+        outcome
+    }
+
     /** Re-runs fit evaluation with a fresh device profile (backend probe may have finished). */
     suspend fun reevaluate(): MarketState = lock.withLock {
         reevaluateLocked()

@@ -1222,4 +1222,13 @@
     <string name="market_detail_delete">Lokale Dateien löschen</string>
     <string name="market_detail_delete_confirm">Lokale Dateien für %1$s löschen?</string>
     <string name="market_detail_close">Schließen</string>
+    <string name="market_search_hint">Name / Architektur / Repo suchen</string>
+    <string name="market_search_remote">Online suchen</string>
+    <string name="market_searching">Suche auf HuggingFace…</string>
+    <string name="market_search_found">%1$d kompatible Modelle gefunden</string>
+    <string name="market_search_no_result">Keine kompatiblen Modelle gefunden (%1$d Repos abgelehnt)</string>
+    <string name="market_sort_recommended">Beste Eignung</string>
+    <string name="market_sort_size">Kleinste zuerst</string>
+    <string name="market_sort_downloads">Meistgeladen</string>
+    <string name="market_badge_local">Auf Gerät</string>
 </resources>
