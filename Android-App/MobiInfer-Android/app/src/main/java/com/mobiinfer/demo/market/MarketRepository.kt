@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.util.Log
 import com.mobiinfer.demo.runCatchingNonCancellation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -108,6 +109,8 @@ class MarketRepository private constructor(
                 val headers = if (etag != null) mapOf("If-None-Match" to etag) else emptyMap()
                 val response = try {
                     http.request(REMOTE_INDEX_URL, headers)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Remote market index failed", e)
                     null
@@ -138,6 +141,8 @@ class MarketRepository private constructor(
                 val existingRepos = known.mapNotNull { it.source.hfRepo?.lowercase() }.toSet()
                 val outcome = try {
                     prober.discover(existingRepos, isoNow(now))
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.w(TAG, "Market probe failed", e)
                     null
@@ -170,6 +175,8 @@ class MarketRepository private constructor(
             )
             _state.value = state
             return state
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Market refresh failed", e)
             _state.update { it.copy(refreshing = false, error = "internal") }
