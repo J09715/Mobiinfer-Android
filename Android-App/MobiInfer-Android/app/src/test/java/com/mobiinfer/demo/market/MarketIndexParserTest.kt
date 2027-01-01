@@ -1,6 +1,7 @@
 package com.mobiinfer.demo.market
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -16,15 +17,20 @@ class MarketIndexParserTest {
         val json = locateRepoFile("Android-App/MobiInfer-Android/app/src/main/assets/market/index.json").readText()
         val result = MarketIndexParser.parse(json)
         assertTrue("bundled index should not reject entries: ${result.rejections}", result.rejections.isEmpty())
-        assertTrue(result.entries.size >= 10)
+        assertTrue(result.entries.size >= 8)
         assertNotNull(result.updatedAt)
         val ids = result.entries.map { it.id }.toSet()
-        assertTrue("qwen35-35b-a3b-q3km" in ids)
-        assertTrue("qwen3-vl-4b-instruct" in ids)
+        // Built-in entries are synthesized from ModelCatalog (BuiltinMarketCatalog),
+        // so the JSON index must not carry builtinModelId rows anymore.
+        assertFalse("qwen35-35b-a3b-q3km" in ids)
+        assertFalse("qwen3-vl-4b-instruct" in ids)
+        assertFalse("krea2-turbo-q4" in ids)
         assertTrue("llama-3.3-70b-q4km" in ids)
+        assertTrue("voxcpm2-tts" in ids)
         for (entry in result.entries) {
             assertTrue("entry ${entry.id} has no files", entry.files.isNotEmpty())
             assertTrue("entry ${entry.id} has no license", entry.license.isNotBlank())
+            assertTrue("entry ${entry.id} must not claim a builtinModelId", entry.builtinModelId == null)
         }
     }
 

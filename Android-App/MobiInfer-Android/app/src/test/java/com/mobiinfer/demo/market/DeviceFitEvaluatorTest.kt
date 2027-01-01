@@ -126,7 +126,7 @@ class DeviceFitEvaluatorTest {
     }
 
     @Test
-    fun plainGgufNeverUsesNpuAndRunsOnGpu() {
+    fun denseGgufKeepsNpuCandidateAndPrefersNpu() {
         val gguf = entry(
             family = "qwen35",
             type = MarketModelType.TEXT,
@@ -138,9 +138,31 @@ class DeviceFitEvaluatorTest {
             contextDefault = 8192,
             contextMax = 32_768,
         )
+        assertTrue(RuntimeBackend.NPU_HEXAGON in DeviceFitEvaluator.declaredBackends(gguf))
+        val result = DeviceFitEvaluator.evaluate(profile(), gguf)
+        assertEquals(RuntimeBackend.NPU_HEXAGON, result.backend)
+        assertEquals(MarketFitLevel.RUNNABLE, result.level)
+        // Non-builtin dense GGUF is an unverified NPU candidate and low-VMEM
+        // devices cap dense context.
+        assertTrue(result.warnings.contains(MarketReasonCode.NPU_TILED_UNVERIFIED))
+        assertTrue(result.warnings.contains(MarketReasonCode.LOW_VMEM_DENSE_CAP))
+    }
+
+    @Test
+    fun plainMoeGgufNeverUsesNpuAndRunsOnGpu() {
+        val gguf = entry(
+            family = "qwen2moe",
+            type = MarketModelType.MOE,
+            format = MarketFormat.GGUF,
+            params = 7.0,
+            quant = "Q4_K_M",
+            hints = setOf(RuntimeBackend.NPU_HEXAGON, RuntimeBackend.GPU_VULKAN, RuntimeBackend.CPU),
+            files = listOf(MarketFile("Qwen2-MoE-7B-Q4_K_M.gguf", 4_700_000_000L)),
+            contextDefault = 8_192,
+            contextMax = 32_768,
+        )
         assertFalse(RuntimeBackend.NPU_HEXAGON in DeviceFitEvaluator.declaredBackends(gguf))
         val result = DeviceFitEvaluator.evaluate(profile(), gguf)
-        assertEquals(MarketFitLevel.RUNNABLE, result.level)
         assertEquals(RuntimeBackend.GPU_VULKAN, result.backend)
         assertTrue(result.reasons.any { it.code == MarketReasonCode.GPU_ACCELERATED })
     }

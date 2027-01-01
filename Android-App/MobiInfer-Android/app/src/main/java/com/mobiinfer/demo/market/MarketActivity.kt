@@ -84,6 +84,7 @@ class MarketActivity : AppCompatActivity() {
     private lateinit var tvMarketFiltersLabel: TextView
     private lateinit var tvMarketFiltersArrow: TextView
     private var filtersExpanded: Boolean = false
+    private var lastFilterSignature: Int = -1
 
     private val localeSync = com.mobiinfer.demo.LocaleSyncDelegate()
 
@@ -276,10 +277,17 @@ class MarketActivity : AppCompatActivity() {
 
         val backendOptions = listOf<Pair<RuntimeBackend?, String>>(null to getString(R.string.market_backend_all)) +
             listOf(RuntimeBackend.NPU_HEXAGON, RuntimeBackend.GPU_VULKAN, RuntimeBackend.CPU)
-                .map { it to it.badge }
+                .map { it to backendChipLabel(it) }
         buildChipRow(layoutBackendFilters, backendOptions, selectedBackend) { value ->
             selectedBackend = value
-            syncChipSelection(layoutBackendFilters, value)
+            if (value != null) {
+                // A backend filter means "every model usable on that backend,
+                // any type, any size": clear the orthogonal filters so nothing
+                // NPU-capable gets hidden behind an earlier type/size pick.
+                selectedType = null
+                selectedSize = null
+            }
+            setupFilters()
             render()
         }
 
@@ -299,6 +307,12 @@ class MarketActivity : AppCompatActivity() {
                 render()
             }
         }
+    }
+
+    /** Backend chips show how many listed models resolve to that backend. */
+    private fun backendChipLabel(backend: RuntimeBackend): String {
+        val count = marketState.evaluations.count { it.fit.backend == backend }
+        return if (count > 0) "${backend.badge} ($count)" else backend.badge
     }
 
     private fun <T> buildChipRow(
@@ -346,6 +360,13 @@ class MarketActivity : AppCompatActivity() {
                 launch {
                     repo.state.collectLatest { state ->
                         marketState = state
+                        // Backend chips embed per-backend counts; rebuild the
+                        // filter rows only when the catalog actually changes.
+                        val signature = state.evaluations.size
+                        if (signature != lastFilterSignature) {
+                            lastFilterSignature = signature
+                            setupFilters()
+                        }
                         render()
                         refreshInstalled()
                     }

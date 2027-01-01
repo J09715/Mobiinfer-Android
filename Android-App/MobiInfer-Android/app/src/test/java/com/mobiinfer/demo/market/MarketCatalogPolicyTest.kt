@@ -20,6 +20,14 @@ class MarketCatalogPolicyTest {
     }
 
     @Test
+    fun mergeDropsRemoteRowsClaimingBuiltinIds() {
+        val stale = entry("krea2-turbo-q4", "Stale Krea").copy(builtinModelId = "krea2-turbo-q4")
+        val synthesized = listOf(entry("sd-krea2-turbo-q4", "Synth Krea"))
+        val merged = MarketCatalogMerger.merge(synthesized, listOf(stale))
+        assertEquals(listOf("sd-krea2-turbo-q4"), merged.map { it.id })
+    }
+
+    @Test
     fun indexTtlAndProbeIntervalDriveRefreshDecisions() {
         val now = 1_000_000_000_000L
         assertTrue(MarketCachePolicy.shouldRefreshIndex(0L, now))

@@ -235,8 +235,9 @@ class MarketRepository private constructor(
         }
     }
 
+    /** Bundled layer = built-in catalog synthesis + third-party asset index. */
     private fun loadBundled(): List<MarketEntry> =
-        MarketIndexParser.parse(readBundledJson()).entries
+        BuiltinMarketCatalog.entries() + MarketIndexParser.parse(readBundledJson()).entries
 
     private fun readBundledJson(): String = runCatching {
         appContext.assets.open(BUNDLED_INDEX_ASSET).bufferedReader().use { it.readText() }

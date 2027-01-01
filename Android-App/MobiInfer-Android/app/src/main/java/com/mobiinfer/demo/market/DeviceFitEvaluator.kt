@@ -30,8 +30,10 @@ object DeviceFitEvaluator {
         val warnings = ArrayList<MarketReasonCode>()
         val reasons = ArrayList<MarketReason>()
 
-        // H1: architecture support (text/MoE weights only).
-        if (entry.isTextLike && !MarketArchitectures.isGenerative(entry.architecture)) {
+        // H1: architecture support (text/MoE weights only). Built-in entries are
+        // defined by this app's catalog and always load in this build, so the
+        // bundled llama.cpp arch table is not consulted for them.
+        if (!entry.isBuiltin && entry.isTextLike && !MarketArchitectures.isGenerative(entry.architecture)) {
             return MarketFitResult(
                 level = MarketFitLevel.NOT_RECOMMENDED,
                 backend = null,
@@ -120,14 +122,9 @@ object DeviceFitEvaluator {
         val ramCap = RamTier.longContextCapForMb(profile.ramBytes / 1_000_000L)
         var context = minOf(entry.contextDefault, entry.contextMax, ramCap)
         if (profile.lowVmem && backend == RuntimeBackend.NPU_HEXAGON && entry.isTextLike) {
-            val lowVmemCap = lowVmemContextCap(profile, entry)
-            if (lowVmemCap != null && lowVmemCap < context) {
+            val (lowVmemCap, code) = lowVmemCapAndReason(profile, entry)
+            if (lowVmemCap < context) {
                 context = lowVmemCap
-                val code = when {
-                    isHybridGdn(entry) -> MarketReasonCode.LOW_VMEM_HYBRID_CAP
-                    entry.type == MarketModelType.MOE -> MarketReasonCode.LOW_VMEM_ATTN_MOE_CAP
-                    else -> MarketReasonCode.LOW_VMEM_DENSE_CAP
-                }
                 warnings += code
                 reasons += MarketReason(code, listOf(MarketFormatting.contextTokens(lowVmemCap)))
             }
@@ -210,12 +207,18 @@ object DeviceFitEvaluator {
             )
 
     /**
-     * Backends an entry may actually use on a device. Plain GGUF never runs on
-     * Hexagon NPU; only tiled/built-in bundles keep the NPU hint (H3).
+     * Backends an entry may actually use on a device. Capability-based (H3):
+     *
+     * - Built-in entries keep their declared hints (the catalog decides).
+     * - Plain MoE GGUF never runs the MoE experts on Hexagon: strip NPU.
+     * - Everything else (dense GGUF, tiled MoE, image/video) keeps what the
+     *   entry declares; the engine falls back to GPU/CPU when NPU probing or
+     *   per-model adaptation fails.
      */
     fun declaredBackends(entry: MarketEntry): Set<RuntimeBackend> = when {
         entry.isBuiltin -> entry.backendHints
-        entry.format == MarketFormat.GGUF -> entry.backendHints - RuntimeBackend.NPU_HEXAGON
+        entry.format == MarketFormat.GGUF && entry.type == MarketModelType.MOE ->
+            entry.backendHints - RuntimeBackend.NPU_HEXAGON
         else -> entry.backendHints
     }
 
@@ -231,13 +234,27 @@ object DeviceFitEvaluator {
         return arch in HYBRID_GDN_FAMILIES || family in HYBRID_GDN_FAMILIES
     }
 
-    private fun lowVmemContextCap(profile: MarketDeviceProfile, entry: MarketEntry): Int? = when {
-        entry.type == MarketModelType.MOE && isHybridGdn(entry) ->
-            ModelPrefsStore.MAX_LOW_VMEM_HYBRID_CONTEXT_SIZE
-        entry.type == MarketModelType.MOE ->
-            if (profile.isLowRam) ModelPrefsStore.MAX_LOW_VMEM_ATTN_LOW_RAM_CONTEXT_SIZE
-            else ModelPrefsStore.MAX_LOW_VMEM_ATTN_CONTEXT_SIZE
-        else -> ModelPrefsStore.MAX_LOW_VMEM_DENSE_CONTEXT_SIZE
+    /** Tiled MoE packages are expert-offloaded regardless of display type. */
+    private fun isExpertOffloaded(entry: MarketEntry): Boolean =
+        entry.format == MarketFormat.TILED_MOE || entry.type == MarketModelType.MOE
+
+    /**
+     * Single source of truth for the low-VMEM context cap and its reason code,
+     * mirroring `ModelPrefsStore.effectiveMaxContextSizeFor`: hybrid-GDN MoE →
+     * 32K, attention MoE → 16K (8K on low-RAM), everything dense → 2K.
+     */
+    private fun lowVmemCapAndReason(profile: MarketDeviceProfile, entry: MarketEntry): Pair<Int, MarketReasonCode> {
+        val moe = isExpertOffloaded(entry)
+        return when {
+            moe && isHybridGdn(entry) ->
+                ModelPrefsStore.MAX_LOW_VMEM_HYBRID_CONTEXT_SIZE to MarketReasonCode.LOW_VMEM_HYBRID_CAP
+            moe -> (if (profile.isLowRam) {
+                ModelPrefsStore.MAX_LOW_VMEM_ATTN_LOW_RAM_CONTEXT_SIZE
+            } else {
+                ModelPrefsStore.MAX_LOW_VMEM_ATTN_CONTEXT_SIZE
+            }) to MarketReasonCode.LOW_VMEM_ATTN_MOE_CAP
+            else -> ModelPrefsStore.MAX_LOW_VMEM_DENSE_CONTEXT_SIZE to MarketReasonCode.LOW_VMEM_DENSE_CAP
+        }
     }
 
     /** Rounds a value for display in tests and logs. */

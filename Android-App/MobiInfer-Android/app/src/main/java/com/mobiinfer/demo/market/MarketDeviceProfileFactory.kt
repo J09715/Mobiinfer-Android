@@ -22,16 +22,22 @@ object MarketDeviceProfileFactory {
 
         val staticProfile = DeviceCapabilityProfile.staticFor(appContext)
         val probed = LlamaEngine.isBackendProbed()
-        val backends = buildSet {
-            add(RuntimeBackend.CPU)
-            if (probed) add(LlamaEngine.getActiveBackend())
-        }
-
         val hexagonArch = HexagonArch.fromBackendDescription(LlamaEngine.getActiveBackendDescription())
             ?: CapabilityProbeCoordinator.cachedProfile()
                 ?.backends?.get(com.mobiinfer.demo.ProbeBackend.HEXAGON)
                 ?.rawArch?.takeIf { it > 0 }?.let { HexagonArch.fromArchVersion(it) }
             ?: HexagonArch.fromSocModel(staticProfile.socModel)
+        val backends = buildSet {
+            add(RuntimeBackend.CPU)
+            if (probed) {
+                add(LlamaEngine.getActiveBackend())
+            } else if (hexagonArch != null) {
+                // Native probe has not completed yet. The NPU build on a known
+                // Hexagon SoC (v73+) can already offer NPU candidates; without
+                // this the market's NPU filter would be empty on cold start.
+                add(RuntimeBackend.NPU_HEXAGON)
+            }
+        }
 
         val lowVmem = if (probed) {
             LlamaEngine.isLowVmemDevice()
