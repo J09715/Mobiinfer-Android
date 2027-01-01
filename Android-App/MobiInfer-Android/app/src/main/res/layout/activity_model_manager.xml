@@ -5,17 +5,18 @@
     android:id="@+id/model_manager_column"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/settings_canvas"
+    android:background="@drawable/bg_aurora_chat"
     android:orientation="vertical">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/settings_canvas"
+        android:background="@android:color/transparent"
         app:navigationIcon="?attr/homeAsUpIndicator"
         app:subtitleTextColor="@color/settings_text_secondary"
         app:title="@string/config_page_title"
+        app:titleMarginStart="4dp"
         app:titleMarginTop="10dp"
         app:titleTextColor="@color/settings_text_primary" />
 
@@ -40,8 +41,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:layout_marginBottom="4dp"
-                android:background="@drawable/bg_settings_segmented_track"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_welcome_chip"
                 android:padding="3dp">
 
                 <com.google.android.material.button.MaterialButtonToggleGroup
@@ -73,7 +74,7 @@
                         app:autoSizeMinTextSize="10sp"
                         app:autoSizeStepGranularity="1sp"
                         app:autoSizeTextType="uniform"
-                        app:cornerRadius="9dp"
+                        app:cornerRadius="14dp"
                         app:strokeWidth="0dp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -98,7 +99,7 @@
                         app:autoSizeMinTextSize="10sp"
                         app:autoSizeStepGranularity="1sp"
                         app:autoSizeTextType="uniform"
-                        app:cornerRadius="9dp"
+                        app:cornerRadius="14dp"
                         app:strokeWidth="0dp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -123,7 +124,7 @@
                         app:autoSizeMinTextSize="10sp"
                         app:autoSizeStepGranularity="1sp"
                         app:autoSizeTextType="uniform"
-                        app:cornerRadius="9dp"
+                        app:cornerRadius="14dp"
                         app:strokeWidth="0dp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -148,7 +149,7 @@
                         app:autoSizeMinTextSize="10sp"
                         app:autoSizeStepGranularity="1sp"
                         app:autoSizeTextType="uniform"
-                        app:cornerRadius="9dp"
+                        app:cornerRadius="14dp"
                         app:strokeWidth="0dp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
             </FrameLayout>
@@ -160,11 +161,12 @@
                 android:layout_marginTop="14dp"
                 android:layout_marginBottom="8dp"
                 android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.04"
+                android:letterSpacing="0.06"
                 android:paddingStart="4dp"
                 android:text="@string/config_section_models"
                 android:textColor="@color/settings_section_header"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <com.mobiinfer.demo.ExpandedRecyclerView
                 android:id="@+id/recycler_models"
@@ -301,9 +303,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:layout_marginBottom="4dp"
+                    android:layout_marginBottom="10dp"
                     app:cardBackgroundColor="@color/settings_card_surface"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/settings_card_stroke"
                     app:strokeWidth="1dp">
@@ -354,9 +356,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:layout_marginBottom="4dp"
+                    android:layout_marginBottom="10dp"
                     app:cardBackgroundColor="@color/settings_card_surface"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/settings_card_stroke"
                     app:strokeWidth="1dp">
@@ -496,8 +498,9 @@
                     android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     app:cardBackgroundColor="@color/settings_card_surface"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/settings_card_stroke"
                     app:strokeWidth="1dp">
@@ -1284,17 +1287,19 @@
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="8dp"
                     android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.04"
+                    android:letterSpacing="0.06"
                     android:paddingStart="4dp"
                     android:text="@string/config_section_runtime"
                     android:textColor="@color/settings_section_header"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     app:cardBackgroundColor="@color/settings_card_surface"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/settings_card_stroke"
                     app:strokeWidth="1dp">
@@ -1654,17 +1659,19 @@
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="8dp"
                     android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.04"
+                    android:letterSpacing="0.06"
                     android:paddingStart="4dp"
                     android:text="@string/config_section_image_canvas"
                     android:textColor="@color/settings_section_header"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     app:cardBackgroundColor="@color/settings_card_surface"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/settings_card_stroke"
                     app:strokeWidth="1dp">
@@ -1925,17 +1932,19 @@
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="8dp"
                     android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.04"
+                    android:letterSpacing="0.06"
                     android:paddingStart="4dp"
                     android:text="@string/config_section_image_prompt"
                     android:textColor="@color/settings_section_header"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     app:cardBackgroundColor="@color/settings_card_surface"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/settings_card_stroke"
                     app:strokeWidth="1dp">
@@ -2159,17 +2168,19 @@
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="8dp"
                     android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.04"
+                    android:letterSpacing="0.06"
                     android:paddingStart="4dp"
                     android:text="@string/config_section_image_api"
                     android:textColor="@color/settings_section_header"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     app:cardBackgroundColor="@color/settings_card_surface"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/settings_card_stroke"
                     app:strokeWidth="1dp">
@@ -2267,8 +2278,9 @@
                     android:id="@+id/card_advanced_diagnostics"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     app:cardBackgroundColor="@color/settings_card_surface"
-                    app:cardCornerRadius="16dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/settings_card_stroke"
                     app:strokeWidth="1dp">

@@ -108,6 +108,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var appBarLayout: AppBarLayout
     private lateinit var tvTitle: TextView
     private lateinit var tvTitleModel: TextView
+    private lateinit var tvHwChip: TextView
     private lateinit var loadingOverlay: View
     private lateinit var tvLoadingText: TextView
     private lateinit var localApiStatusCapsule: LocalApiStatusCapsule
@@ -890,6 +891,7 @@ class MainActivity : AppCompatActivity() {
         appBarLayout = findViewById(R.id.appBarLayout)
         tvTitle = findViewById(R.id.tv_title)
         tvTitleModel = findViewById(R.id.tv_title_model)
+        tvHwChip = findViewById(R.id.tv_hw_chip)
         syncSelectedModelUi()
         loadingOverlay = findViewById(R.id.loading_overlay)
         tvLoadingText = findViewById(R.id.tv_loading_text)
@@ -2415,12 +2417,34 @@ class MainActivity : AppCompatActivity() {
         val switchHint = getString(R.string.select_model_named, modelName)
         tvTitleModel.text = getString(R.string.model_label, modelName)
         tvTitleModel.contentDescription = switchHint
+        updateHardwareChip()
         btnModelSelect.contentDescription = switchHint
         val showOmniVoice = model.isOmni && !model.isImage && !isOmniDuplexMode(model)
         btnOmniVoice.visibility = if (showOmniVoice) View.VISIBLE else View.GONE
         val enableOmniVoice = showOmniVoice && etInput.isEnabled
         btnOmniVoice.isEnabled = enableOmniVoice
         btnOmniVoice.alpha = if (enableOmniVoice) 1f else 0.38f
+    }
+
+    /**
+     * Compact hardware badge next to the model chip: which backend the runtime
+     * actually selected (Hexagon NPU / Vulkan / CPU) and the Hexagon arch version.
+     */
+    private fun updateHardwareChip() {
+        val cap = LlamaEngine.runtimeCapabilities
+        val backend = cap?.activeBackend
+        val label = when (backend) {
+            null -> getString(R.string.hw_chip_probing)
+            RuntimeBackend.NPU_HEXAGON -> {
+                val arch = cap.profile?.let { HexagonArch.fromSocModel(it.socModel) }
+                if (arch != null) getString(R.string.hw_chip_npu, arch.version)
+                else getString(R.string.hw_chip_npu_unknown)
+            }
+            RuntimeBackend.GPU_VULKAN -> getString(R.string.hw_chip_vulkan)
+            else -> getString(R.string.hw_chip_cpu)
+        }
+        tvHwChip.text = label
+        tvHwChip.visibility = View.VISIBLE
     }
 
     /** Toolbar dropdown that changes [selectedModelId] only (lazy loading). */

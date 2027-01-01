@@ -4,16 +4,16 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="10dp"
-    android:layout_marginVertical="2dp"
+    android:layout_marginVertical="3dp"
     android:background="@drawable/bg_drawer_item"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
     android:longClickable="true"
     android:orientation="horizontal"
-    android:paddingStart="12dp"
+    android:paddingStart="14dp"
     android:paddingEnd="6dp"
-    android:paddingVertical="10dp">
+    android:paddingVertical="11dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -26,9 +26,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:textColor="@color/settings_text_primary"
-            android:textSize="14sp" />
+            android:textSize="14.5sp" />
 
         <TextView
             android:id="@+id/tv_conv_time"
@@ -37,6 +38,7 @@
             android:layout_marginTop="2dp"
             android:fontFeatureSettings="tnum"
             android:maxLines="1"
+            android:alpha="0.85"
             android:textColor="@color/settings_conv_time"
             android:textSize="11.5sp" />
     </LinearLayout>
@@ -49,12 +51,12 @@
 
     <ImageButton
         android:id="@+id/btn_conv_delete"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:alpha="0.50"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:alpha="0.45"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/delete"
-        android:padding="7dp"
+        android:padding="8dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_delete"
         app:tint="@color/settings_text_secondary" />

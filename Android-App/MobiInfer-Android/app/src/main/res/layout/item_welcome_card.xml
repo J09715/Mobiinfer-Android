@@ -4,55 +4,81 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="24dp"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="28dp"
+    android:paddingBottom="20dp"
     android:gravity="center_horizontal">
 
-    <ImageView
-        android:id="@+id/iv_welcome_icon"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:contentDescription="@null"
-        android:src="@drawable/ic_image"
-        android:visibility="gone"
-        app:tint="?attr/colorPrimary" />
+    <FrameLayout
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:importantForAccessibility="no">
+
+        <View
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:background="@drawable/bg_welcome_orb" />
+
+        <ImageView
+            android:id="@+id/iv_welcome_icon"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_lightbulb"
+            android:visibility="gone"
+            app:tint="@color/white" />
+
+        <ImageView
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_image"
+            app:tint="@color/white" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/tv_welcome_chipset"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
         android:gravity="center"
         android:lineSpacingExtra="2dp"
-        android:textColor="?android:attr/textColorSecondary"
-        android:textSize="14sp"
+        android:textColor="@color/on_surface_variant"
+        android:textSize="13sp"
         android:visibility="gone" />
 
     <TextView
         android:id="@+id/tv_welcome_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:letterSpacing="-0.015"
+        android:fontFamily="sans-serif-medium"
         android:text="@string/welcome_title"
-        android:textSize="20sp"
+        android:textSize="24sp"
         android:textStyle="bold"
-        android:textColor="?attr/colorOnSurface"
-        android:layout_marginTop="16dp" />
+        android:textColor="@color/on_surface" />
 
     <TextView
         android:id="@+id/tv_welcome_desc"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:layout_marginHorizontal="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="3dp"
         android:text="@string/welcome_desc"
         android:textSize="14sp"
-        android:textColor="?android:attr/textColorSecondary"
-        android:gravity="center"
-        android:layout_marginTop="8dp"
-        android:layout_marginHorizontal="16dp" />
+        android:textColor="@color/on_surface_variant" />
 
     <LinearLayout
         android:id="@+id/layout_welcome_suggestions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="26dp"
         android:orientation="horizontal"
-        android:layout_marginTop="24dp"
         android:gravity="center">
 
         <com.google.android.material.button.MaterialButton
@@ -62,13 +88,20 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
+            android:minHeight="56dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="@string/suggestion_1"
             android:textSize="13sp"
-            app:cornerRadius="20dp"
-            app:strokeColor="?attr/colorOutline"
+            android:textAllCaps="false"
+            android:textColor="@color/chip_text"
+            app:backgroundTint="@color/chip_surface"
+            app:cornerRadius="18dp"
+            app:strokeColor="@color/chip_stroke"
             app:icon="@drawable/ic_lightbulb"
             app:iconGravity="textStart"
-            app:iconSize="18dp" />
+            app:iconSize="18dp"
+            app:iconTint="?attr/colorPrimary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_suggestion_2"
@@ -77,21 +110,28 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
+            android:minHeight="56dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="@string/suggestion_2"
             android:textSize="13sp"
-            app:cornerRadius="20dp"
-            app:strokeColor="?attr/colorOutline"
+            android:textAllCaps="false"
+            android:textColor="@color/chip_text"
+            app:backgroundTint="@color/chip_surface"
+            app:cornerRadius="18dp"
+            app:strokeColor="@color/chip_stroke"
             app:icon="@drawable/ic_image"
             app:iconGravity="textStart"
-            app:iconSize="18dp" />
+            app:iconSize="18dp"
+            app:iconTint="?attr/colorPrimary" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/layout_welcome_duplex_cta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
         android:orientation="horizontal"
-        android:layout_marginTop="24dp"
         android:gravity="center"
         android:visibility="gone">
 
@@ -102,18 +142,23 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
+            android:minHeight="52dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/welcome_duplex_video_cta"
             android:textSize="12sp"
+            android:textAllCaps="false"
+            android:textColor="@color/chip_text"
             android:maxLines="1"
             android:ellipsize="end"
-            app:cornerRadius="20dp"
-            app:strokeColor="?attr/colorOutline"
+            app:backgroundTint="@color/chip_surface"
+            app:cornerRadius="18dp"
+            app:strokeColor="@color/chip_stroke"
             app:icon="@drawable/ic_videocam"
             app:iconGravity="textStart"
             app:iconPadding="4dp"
-            app:iconSize="16dp" />
+            app:iconSize="16dp"
+            app:iconTint="?attr/colorPrimary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_welcome_voice_call"
@@ -122,18 +167,23 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
+            android:minHeight="52dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/welcome_duplex_voice_cta"
             android:textSize="12sp"
+            android:textAllCaps="false"
+            android:textColor="@color/chip_text"
             android:maxLines="1"
             android:ellipsize="end"
-            app:cornerRadius="20dp"
-            app:strokeColor="?attr/colorOutline"
+            app:backgroundTint="@color/chip_surface"
+            app:cornerRadius="18dp"
+            app:strokeColor="@color/chip_stroke"
             app:icon="@drawable/ic_mic"
             app:iconGravity="textStart"
             app:iconPadding="4dp"
-            app:iconSize="16dp" />
+            app:iconSize="16dp"
+            app:iconTint="?attr/colorPrimary" />
     </LinearLayout>
 
 </LinearLayout>

@@ -3,16 +3,16 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="64dp"
+    android:minHeight="68dp"
     android:orientation="horizontal"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="9dp">
+    android:paddingHorizontal="18dp"
+    android:paddingVertical="10dp">
 
     <ImageView
         android:id="@+id/iv_option_check"
         android:layout_width="20dp"
         android:layout_height="20dp"
-        android:layout_marginEnd="10dp"
+        android:layout_marginEnd="12dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_check" />
 
@@ -36,7 +36,7 @@
                 android:ellipsize="end"
                 android:maxLines="2"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="15sp"
+                android:textSize="15.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -45,9 +45,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:gravity="center"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2dp"
-                android:textSize="11sp" />
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3dp"
+                android:textSize="11.5sp"
+                android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
         <LinearLayout
@@ -61,10 +62,10 @@
                 android:id="@+id/tv_option_modality"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_backend_badge"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2dp"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:background="@drawable/bg_welcome_chip"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3dp"
+                android:textColor="@color/chip_text"
                 android:textSize="11sp" />
 
             <TextView
@@ -72,10 +73,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:background="@drawable/bg_backend_badge"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2dp"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:background="@drawable/bg_welcome_chip"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3dp"
+                android:textColor="@color/chip_text"
                 android:textSize="11sp"
                 android:visibility="gone" />
         </LinearLayout>
