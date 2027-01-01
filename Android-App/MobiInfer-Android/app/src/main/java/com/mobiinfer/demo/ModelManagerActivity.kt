@@ -32,6 +32,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
@@ -793,17 +795,52 @@ class ModelManagerActivity : AppCompatActivity() {
         }
     }
 
-    private fun contextPresetButtons(): List<Pair<Int, MaterialButton>> = listOf(
-        4096 to findViewById(R.id.btn_ctx_4k),
-        8192 to findViewById(R.id.btn_ctx_8k),
-        16384 to findViewById(R.id.btn_ctx_16k),
-        32768 to findViewById(R.id.btn_ctx_32k),
-        65536 to findViewById(R.id.btn_ctx_64k),
-        131072 to findViewById(R.id.btn_ctx_128k),
-        262144 to findViewById(R.id.btn_ctx_256k),
-        524288 to findViewById(R.id.btn_ctx_512k),
-        1048576 to findViewById(R.id.btn_ctx_1m)
-    )
+    /** Chips are built from [PrefillProgress.CONTEXT_PRESETS] so the ladder stays 2K..1M. */
+    private val contextPresetChips = LinkedHashMap<Int, Chip>()
+
+    private fun buildContextPresetChips(group: ChipGroup, maxSize: Int) {
+        group.removeAllViews()
+        contextPresetChips.clear()
+        val density = resources.displayMetrics.density
+        for (preset in PrefillProgress.CONTEXT_PRESETS) {
+            val supported = preset <= maxSize
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = PrefillProgress.formatContextPreset(preset)
+                isCheckable = true
+                isCheckedIconVisible = false
+                isChipIconVisible = false
+                chipStrokeWidth = 0f
+                chipCornerRadius = 14f * density
+                textSize = 12f
+                isEnabled = supported
+                alpha = if (supported) 1f else 0.4f
+                setOnClickListener {
+                    val allowedMax = LlamaEngine.getMaxContextSize(this@ModelManagerActivity)
+                    if (preset <= allowedMax) {
+                        LlamaEngine.setContextSize(this@ModelManagerActivity, preset)
+                        syncContextSlider(
+                            findViewById(R.id.slider_context_size), allowedMax, preset
+                        )
+                        refreshContextPresets()
+                    }
+                }
+            }
+            group.addView(chip)
+            contextPresetChips[preset] = chip
+        }
+    }
+
+    private fun styleContextPresetChip(chip: Chip, active: Boolean) {
+        chip.isChecked = active
+        chip.chipBackgroundColor = ColorStateList.valueOf(
+            getColor(if (active) R.color.primary else R.color.settings_pill_bg)
+        )
+        chip.setTextColor(
+            getColor(if (active) R.color.on_primary else R.color.settings_text_secondary)
+        )
+        chip.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+    }
 
     private fun updateContextHintView(kvHintView: TextView, tokens: Int) {
         if (LlamaEngine.isLowVmemDevice()) {
@@ -856,16 +893,16 @@ class ModelManagerActivity : AppCompatActivity() {
         val slider = findViewById<Slider>(R.id.slider_context_size)
         val valueView = findViewById<TextView>(R.id.tv_context_size_value)
         val kvHintView = findViewById<TextView>(R.id.tv_context_size_kv_hint)
-        val presetButtons = contextPresetButtons()
+        val maxSize = LlamaEngine.getMaxContextSize(this)
+        val size = LlamaEngine.getContextSize(this)
+        buildContextPresetChips(findViewById(R.id.chip_group_context_presets), maxSize)
         fun showValue(tokens: Int) {
             valueView.text = getString(R.string.context_size_value, tokens)
             updateContextHintView(kvHintView, tokens)
-            for ((preset, button) in presetButtons) {
-                styleContextPresetButton(button, tokens == preset)
+            for ((preset, chip) in contextPresetChips) {
+                styleContextPresetChip(chip, tokens == preset)
             }
         }
-        val maxSize = LlamaEngine.getMaxContextSize(this)
-        val size = LlamaEngine.getContextSize(this)
         syncContextSlider(slider, maxSize, size)
         showValue(size)
         slider.addOnChangeListener { _, value, fromUser ->
@@ -877,16 +914,6 @@ class ModelManagerActivity : AppCompatActivity() {
             )
             showValue(tokens)
             if (fromUser) LlamaEngine.setContextSize(this, tokens)
-        }
-        for ((preset, button) in presetButtons) {
-            button.setOnClickListener {
-                val allowedMax = LlamaEngine.getMaxContextSize(this)
-                if (preset <= allowedMax) {
-                    LlamaEngine.setContextSize(this, preset)
-                    syncContextSlider(slider, allowedMax, preset)
-                    showValue(preset)
-                }
-            }
         }
         refreshContextPresets()
     }
@@ -911,18 +938,12 @@ class ModelManagerActivity : AppCompatActivity() {
         val maxSize = LlamaEngine.getMaxContextSize(this)
         val currentSize = LlamaEngine.getContextSize(this)
         syncContextSlider(findViewById(R.id.slider_context_size), maxSize, currentSize)
-        val presetButtons = contextPresetButtons()
-        var hasStreamingPreset = false
-        for ((preset, button) in presetButtons) {
+        for ((preset, chip) in contextPresetChips) {
             val supported = preset <= maxSize
-            if (supported && PrefillProgress.usesStreamingKvOffload(preset)) {
-                hasStreamingPreset = true
-            }
-            button.visibility = if (supported) View.VISIBLE else View.GONE
-            styleContextPresetButton(button, currentSize == preset)
+            chip.isEnabled = supported
+            chip.alpha = if (supported) 1f else 0.4f
+            styleContextPresetChip(chip, currentSize == preset)
         }
-        findViewById<View>(R.id.layout_context_presets_streaming).visibility =
-            if (hasStreamingPreset) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.tv_context_size_value).text =
             getString(R.string.context_size_value, currentSize)
         updateContextHintView(findViewById(R.id.tv_context_size_kv_hint), currentSize)

@@ -9,6 +9,13 @@ import org.junit.Test
 
 class PrefillProgressAndLongContextTest {
 
+    private val contextLadder = listOf(
+        2_048, 4_096, 8_192, 12_288, 16_384, 24_576, 32_768, 49_152, 65_536,
+        98_304, 131_072, 196_608, 262_144, 393_216, 524_288, 786_432, 1_048_576
+    )
+
+    private fun presetsUpTo(max: Int): List<Int> = contextLadder.filter { it <= max }
+
     @Test
     fun qwen4AndQwen35Unlock128kWhileOtherHybridGdnStay32kAndLegacyCapped() {
         val modelsById = ModelInfo.AVAILABLE_MODELS.associateBy { it.id }
@@ -29,7 +36,7 @@ class PrefillProgressAndLongContextTest {
             assertTrue("$id should unlock ultra-long 128K context", m.supportsUltraLongContext)
             assertEquals("$id should support 128K context", 131072, m.maxContextSize)
             assertEquals(
-                listOf(4096, 8192, 16384, 32768, 65536, 131072),
+                presetsUpTo(131_072),
                 PrefillProgress.contextPresetsFor(m.maxContextSize)
             )
         }
@@ -44,7 +51,7 @@ class PrefillProgressAndLongContextTest {
             assertTrue("$id should unlock ultra-long 128K context", m.supportsUltraLongContext)
             assertEquals("$id should support 128K context", 131072, m.maxContextSize)
             assertEquals(
-                listOf(4096, 8192, 16384, 32768, 65536, 131072),
+                presetsUpTo(131_072),
                 PrefillProgress.contextPresetsFor(m.maxContextSize)
             )
         }
@@ -58,18 +65,18 @@ class PrefillProgressAndLongContextTest {
             assertTrue("$id should be hybrid GDN", m.isHybridGdn)
             assertFalse("$id should stay at 32K tier", m.supportsUltraLongContext)
             assertEquals("$id should support 32K context", 32768, m.maxContextSize)
-            assertEquals(listOf(4096, 8192, 16384, 32768), PrefillProgress.contextPresetsFor(m.maxContextSize))
+            assertEquals(presetsUpTo(32_768), PrefillProgress.contextPresetsFor(m.maxContextSize))
         }
 
         val minicpmQ3 = requireNotNull(modelsById["minicpm-v-4_7"])
         assertEquals(4096, minicpmQ3.maxContextSize)
-        assertEquals(listOf(4096), PrefillProgress.contextPresetsFor(minicpmQ3.maxContextSize))
+        assertEquals(presetsUpTo(4_096), PrefillProgress.contextPresetsFor(minicpmQ3.maxContextSize))
 
         val qwen30b = requireNotNull(modelsById["qwen3-30b-a3b"])
         assertFalse(qwen30b.isHybridGdn)
         assertFalse(qwen30b.supportsUltraLongContext)
         assertEquals(16384, qwen30b.maxContextSize)
-        assertEquals(listOf(4096, 8192, 16384), PrefillProgress.contextPresetsFor(qwen30b.maxContextSize))
+        assertEquals(presetsUpTo(16_384), PrefillProgress.contextPresetsFor(qwen30b.maxContextSize))
 
         val qwen3vl = requireNotNull(modelsById["qwen3-vl-4b-instruct"])
         assertFalse(qwen3vl.isHybridGdn)
@@ -167,13 +174,13 @@ class PrefillProgressAndLongContextTest {
             assertEquals(1_048_576, ModelPrefsStore.effectiveMaxContextSizeFor(m, 16_000L))
             assertEquals(1_048_576, ModelPrefsStore.effectiveMaxContextSizeFor(m, 14_000L))
             assertEquals(
-                listOf(4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576),
+                presetsUpTo(1_048_576),
                 PrefillProgress.contextPresetsFor(ModelPrefsStore.effectiveMaxContextSizeFor(m, 16_000L))
             )
             // 12 GB device unlocks up to 256K (1.13 GiB streaming KV+idx)
             assertEquals(262_144, ModelPrefsStore.effectiveMaxContextSizeFor(m, 12_000L))
             assertEquals(
-                listOf(4096, 8192, 16384, 32768, 65536, 131072, 262144),
+                presetsUpTo(262_144),
                 PrefillProgress.contextPresetsFor(ModelPrefsStore.effectiveMaxContextSizeFor(m, 12_000L))
             )
             // 10 GB -> 64K, 8 GB -> 32K

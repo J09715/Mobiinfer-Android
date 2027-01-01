@@ -67,11 +67,22 @@ data class PrefillProgress(
         const val MIN_RATE_ELAPSED_MS = 100L
 
         /** Context length presets exposed in Model Configuration. */
-        val CONTEXT_PRESETS = listOf(4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576)
+        val CONTEXT_PRESETS = listOf(
+            2_048, 4_096, 8_192, 12_288, 16_384, 24_576, 32_768, 49_152, 65_536,
+            98_304, 131_072, 196_608, 262_144, 393_216, 524_288, 786_432, 1_048_576
+        )
 
         /** Presets valid for a model's [maxContextSize]. */
         fun contextPresetsFor(maxContextSize: Int): List<Int> =
             CONTEXT_PRESETS.filter { it <= maxContextSize }
+
+        /** Short label for a preset, e.g. 2048 -> "2K", 1048576 -> "1M". */
+        fun formatContextPreset(tokens: Int): String = when {
+            tokens <= 0 -> "0"
+            tokens % 1_048_576 == 0 -> "${tokens / 1_048_576}M"
+            tokens % 1024 == 0 -> "${tokens / 1024}K"
+            else -> tokens.toString()
+        }
 
         /** Matches native `moe_should_use_q8_kv`: auto Q8_0 KV cache at >= 8K on non-low-VMEM devices. */
         @JvmOverloads

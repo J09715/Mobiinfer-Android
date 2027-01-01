@@ -2432,16 +2432,17 @@ class MainActivity : AppCompatActivity() {
      */
     private fun updateHardwareChip() {
         val cap = LlamaEngine.runtimeCapabilities
-        val backend = cap?.activeBackend
-        val label = when (backend) {
-            null -> getString(R.string.hw_chip_probing)
-            RuntimeBackend.NPU_HEXAGON -> {
-                val arch = cap.profile?.let { HexagonArch.fromSocModel(it.socModel) }
-                if (arch != null) getString(R.string.hw_chip_npu, arch.version)
-                else getString(R.string.hw_chip_npu_unknown)
-            }
-            RuntimeBackend.GPU_VULKAN -> getString(R.string.hw_chip_vulkan)
-            else -> getString(R.string.hw_chip_cpu)
+        val archVersion = cap?.profile?.let { HexagonArch.fromSocModel(it.socModel)?.version }
+        val label = when (val content = HardwareChipLabel.of(cap?.activeBackend, archVersion)) {
+            HardwareChipLabel.Content.Probing -> getString(R.string.hw_chip_probing)
+            is HardwareChipLabel.Content.Npu ->
+                if (content.archVersion != null) {
+                    getString(R.string.hw_chip_npu, content.archVersion)
+                } else {
+                    getString(R.string.hw_chip_npu_unknown)
+                }
+            HardwareChipLabel.Content.Vulkan -> getString(R.string.hw_chip_vulkan)
+            HardwareChipLabel.Content.Cpu -> getString(R.string.hw_chip_cpu)
         }
         tvHwChip.text = label
         tvHwChip.visibility = View.VISIBLE

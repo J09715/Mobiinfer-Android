@@ -54,15 +54,15 @@ class DocumentContextFitTest {
 
     @Test
     fun recommendsSmallestSafePresetThatFitsDocument() {
-        // 15K-token PDF at 4K context: 16K budget is 13,824 (<15K), so 32K (28,672 budget) fits fully.
+        // 15K-token PDF at 4K context: 16K budget is 13,824 (<15K), so the 24K rung (20,480 budget) fits fully.
         val s15k = DocumentContextFit.suggestContextFit(
             doc = fakeDoc(originalTokens = 15_000, truncated = true),
             currentContextSize = 4096,
             maxModelContextSize = 131_072
         )
         assertNotNull(s15k)
-        assertEquals(32_768, s15k!!.targetContextTokens)
-        assertEquals("32K", s15k.targetLabel)
+        assertEquals(24_576, s15k!!.targetContextTokens)
+        assertEquals("24K", s15k.targetLabel)
         assertTrue(s15k.fitsFully)
 
         // 50K-token PDF at 4K context -> 64K (58,368 budget) fits fully.

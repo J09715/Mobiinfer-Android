@@ -367,7 +367,7 @@ class DocumentTextExtractorTest {
         assertTrue(doc4k.wasTruncated)
         assertTrue(doc4k.extractedCharCount < doc4k.originalCharCount)
         assertTrue(doc4k.estimatedTokens <= DocumentTextExtractor.documentTokenBudget(4096))
-        assertEquals(32768, doc4k.recommendedContextSize)
+        assertEquals(24576, doc4k.recommendedContextSize)
 
         // When user raises context window to 32K and returns, refit restores the full text cleanly!
         val doc32k = doc4k.refitToContext(contextSizeTokens = 32768, maxModelContextSize = 131072)

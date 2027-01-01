@@ -1208,4 +1208,9 @@
     <string name="config_duplex_crown_warning">Crown 推荐使用 Hexagon v79 或更新版本，并配备至少 12 GB 总内存。下载 25–29 GB 的模型后，可能在此设备上运行缓慢或无法启动。</string>
     <string name="config_duplex_chat_settings_hint">上下文大小和温度仅用于文本聊天。实时双工通话使用固定的 4K token 上下文窗口。</string>
     <string name="omni_voice_preset_default_zh">中文（默认）</string>
+    <string name="hw_chip_probing">探测中…</string>
+    <string name="hw_chip_npu">NPU · v%1$d</string>
+    <string name="hw_chip_npu_unknown">NPU</string>
+    <string name="hw_chip_vulkan">Vulkan</string>
+    <string name="hw_chip_cpu">CPU</string>
 </resources>
