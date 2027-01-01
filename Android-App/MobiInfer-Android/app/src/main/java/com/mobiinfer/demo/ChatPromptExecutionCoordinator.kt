@@ -62,6 +62,8 @@ internal class ChatPromptExecutionCoordinator(
     private val expectedChatSystemPrompt: () -> String,
     private val chatSystemPrompt: () -> String,
     private val onFormatStreamError: (Throwable) -> String,
+    private val onGenerationStarted: () -> Unit = {},
+    private val onTurnMetrics: (MessageDiagnosticsSnapshot?, InferenceMetrics) -> Unit = { _, _ -> },
 ) {
     var generationJob: Job? = null
     var activeReplyMessageId: Long? = null
@@ -375,6 +377,7 @@ internal class ChatPromptExecutionCoordinator(
                 }
 
                 val inferenceStartNs = System.nanoTime()
+                onGenerationStarted()
                 if (resetStatsForTextOnlyTurn) engine.resetPerformanceStats()
                 engine.clearContextFoldStats()
                 val completion = ReplyCompletion()
@@ -410,6 +413,7 @@ internal class ChatPromptExecutionCoordinator(
                 )
                 val truncation = engine.lastGenerationTruncationInfo()
                 diagnostics = captureMessageDiagnostics(engine, metrics, truncation)
+                metrics?.let { onTurnMetrics(diagnostics, it) }
                 val (truncationStatus, truncationNotice) =
                     ChatStreamErrorFormatter.formatTruncationNotices(activity, truncation)
                 status = truncationStatus
@@ -445,6 +449,7 @@ internal class ChatPromptExecutionCoordinator(
                     )
                     val finalTruncation = engine.lastGenerationTruncationInfo()
                     diagnostics = captureMessageDiagnostics(engine, metrics, finalTruncation)
+                    metrics?.let { onTurnMetrics(diagnostics, it) }
                     val (finalTruncationStatus, finalTruncationNotice) =
                         ChatStreamErrorFormatter.formatTruncationNotices(activity, finalTruncation)
                     if (followUpResult.error == null &&

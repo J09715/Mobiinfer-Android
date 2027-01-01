@@ -914,6 +914,15 @@ class LlamaEngine private constructor(
 
     private val adpfHint: AdpfPerformanceHint = AdpfPerformanceHint.create(context)
 
+    /**
+     * Applies the user's [PerformanceMode] to the runtime knobs owned by the
+     * engine. Currently only the ADPF power-efficiency preference; safe to call
+     * at any time, including before the first inference session exists.
+     */
+    fun applyPerformanceTuning(tuning: PerformanceTuning) {
+        adpfHint.setPreferPowerEfficiency(tuning.preferPowerEfficiency)
+    }
+
     private fun <T> withNativeTimeout(
         what: String,
         timeoutSeconds: Long,

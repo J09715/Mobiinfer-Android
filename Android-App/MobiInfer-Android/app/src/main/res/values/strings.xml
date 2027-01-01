@@ -1215,4 +1215,9 @@
     <string name="hw_chip_npu_unknown">NPU</string>
     <string name="hw_chip_vulkan">Vulkan</string>
     <string name="hw_chip_cpu">CPU</string>
+    <string name="perf_mode_performance">Performance</string>
+    <string name="perf_mode_balanced">Balanced</string>
+    <string name="perf_mode_power_saver">Power saver</string>
+    <string name="perf_hud_generating">Generating…</string>
+    <string name="perf_hud_idle">No turn measured yet</string>
 </resources>

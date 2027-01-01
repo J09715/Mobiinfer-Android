@@ -69,6 +69,8 @@ internal class AdpfPerformanceHint internal constructor(
     private var activeSlot: SessionSlot? = null
     private var effectiveReportIntervalNanos: Long = minReportIntervalNanos
     private var lastReportNano: Long = 0L
+    @Volatile
+    private var preferPowerEfficiency: Boolean = false
 
     /** True while an ADPF hint session is currently active. */
     val isSessionActive: Boolean
@@ -123,7 +125,7 @@ internal class AdpfPerformanceHint internal constructor(
             .coerceAtMost(MAX_REPORTED_DURATION_NANOS)
         try {
             runSafe("setPreferPowerEfficiency") {
-                session.setPreferPowerEfficiency(false)
+                session.setPreferPowerEfficiency(preferPowerEfficiency)
             }
             runSafe("reportInitialWorkDuration") {
                 session.reportActualWorkDuration(initialActual)
@@ -149,6 +151,20 @@ internal class AdpfPerformanceHint internal constructor(
             return synchronized(lock) { !closed && activeSlot != null }
         }
         return true
+    }
+
+    /**
+     * Switches the hint session between latency-first and power-first mode
+     * (API 35+ honours it via [PerformanceHintManager.Session.setPreferPowerEfficiency],
+     * older releases accept the call as a no-op). Applied to the live session
+     * immediately and remembered for sessions opened later by [beginInference].
+     */
+    fun setPreferPowerEfficiency(enabled: Boolean) {
+        preferPowerEfficiency = enabled
+        val slot = synchronized(lock) { activeSlot } ?: return
+        runSafe("setPreferPowerEfficiency") {
+            slot.handle.setPreferPowerEfficiency(enabled)
+        }
     }
 
     /**

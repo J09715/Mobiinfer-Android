@@ -22,6 +22,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.app.ActivityManager
 import android.widget.Chronometer
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -49,6 +50,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
+import com.mobiinfer.demo.diagnostics.MessageDiagnosticsSnapshot
 import com.mobiinfer.demo.tools.AgentToolsCoordinator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -109,6 +111,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvTitle: TextView
     private lateinit var tvTitleModel: TextView
     private lateinit var tvHwChip: TextView
+    private lateinit var perfHudPanel: LinearLayout
+    private lateinit var tvPerfHudBody: TextView
+    private lateinit var btnPerfModePerformance: TextView
+    private lateinit var btnPerfModeBalanced: TextView
+    private lateinit var btnPerfModeSaver: TextView
+    private var performanceMode: PerformanceMode = PerformanceMode.DEFAULT
+    private var perfHudBackendLabel: String? = null
+    private var perfHudSnapshot = PerfHudSnapshot()
     private lateinit var loadingOverlay: View
     private lateinit var tvLoadingText: TextView
     private lateinit var localApiStatusCapsule: LocalApiStatusCapsule
@@ -586,6 +596,8 @@ class MainActivity : AppCompatActivity() {
             expectedChatSystemPrompt = ::expectedChatSystemPrompt,
             chatSystemPrompt = ::chatSystemPrompt,
             onFormatStreamError = ::formatStreamErrorMessage,
+            onGenerationStarted = ::onGenerationStartedForHud,
+            onTurnMetrics = ::onTurnMetricsForHud,
         )
     }
     private val promptExecutionCoordinator: ChatPromptExecutionCoordinator by promptExecutionCoordinatorDelegate
@@ -892,6 +904,7 @@ class MainActivity : AppCompatActivity() {
         tvTitle = findViewById(R.id.tv_title)
         tvTitleModel = findViewById(R.id.tv_title_model)
         tvHwChip = findViewById(R.id.tv_hw_chip)
+        setupPerfHud()
         syncSelectedModelUi()
         loadingOverlay = findViewById(R.id.loading_overlay)
         tvLoadingText = findViewById(R.id.tv_loading_text)
@@ -2446,6 +2459,102 @@ class MainActivity : AppCompatActivity() {
         }
         tvHwChip.text = label
         tvHwChip.visibility = View.VISIBLE
+        perfHudBackendLabel = label
+        renderPerfHud()
+    }
+
+    // ------------------------------------------------------------------
+    // Performance HUD + performance profiles
+    // ------------------------------------------------------------------
+
+    /** Wires the expandable HUD panel and the three performance-mode chips. */
+    private fun setupPerfHud() {
+        perfHudPanel = findViewById(R.id.perf_hud_panel)
+        tvPerfHudBody = findViewById(R.id.tv_perf_hud_body)
+        btnPerfModePerformance = findViewById(R.id.btn_perf_mode_performance)
+        btnPerfModeBalanced = findViewById(R.id.btn_perf_mode_balanced)
+        btnPerfModeSaver = findViewById(R.id.btn_perf_mode_saver)
+        tvHwChip.setOnClickListener { togglePerfHud() }
+        btnPerfModePerformance.setOnClickListener { setPerformanceMode(PerformanceMode.PERFORMANCE) }
+        btnPerfModeBalanced.setOnClickListener { setPerformanceMode(PerformanceMode.BALANCED) }
+        btnPerfModeSaver.setOnClickListener { setPerformanceMode(PerformanceMode.POWER_SAVER) }
+        applyPerformanceMode(PerformanceModeStore.read(this), persist = false)
+    }
+
+    private fun togglePerfHud() {
+        val show = perfHudPanel.visibility != View.VISIBLE
+        perfHudPanel.visibility = if (show) View.VISIBLE else View.GONE
+        if (show) renderPerfHud()
+    }
+
+    private fun setPerformanceMode(mode: PerformanceMode) {
+        applyPerformanceMode(mode, persist = true)
+    }
+
+    private fun applyPerformanceMode(mode: PerformanceMode, persist: Boolean) {
+        performanceMode = mode
+        if (persist) PerformanceModeStore.write(this, mode)
+        val tuning = PerformanceTuning.resolve(mode, lowRam = isLowRamDevice(), thermalThrottled = false)
+        if (::chatAdapter.isInitialized) chatAdapter.streamRenderIntervalMs = tuning.streamRenderIntervalMs
+        if (::engine.isInitialized) engine.applyPerformanceTuning(tuning)
+        updateModeChipSelection()
+        renderPerfHud()
+    }
+
+    private fun isLowRamDevice(): Boolean {
+        val am = getSystemService(ActivityManager::class.java) ?: return false
+        val info = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(info)
+        val tier = RamTier.fromBytes(info.totalMem)
+        return tier == RamTier.RAM_LE_6G || tier == RamTier.RAM_8G
+    }
+
+    private fun updateModeChipSelection() {
+        btnPerfModePerformance.isSelected = performanceMode == PerformanceMode.PERFORMANCE
+        btnPerfModeBalanced.isSelected = performanceMode == PerformanceMode.BALANCED
+        btnPerfModeSaver.isSelected = performanceMode == PerformanceMode.POWER_SAVER
+    }
+
+    private fun renderPerfHud() {
+        if (!::tvPerfHudBody.isInitialized) return
+        val snapshot = perfHudSnapshot.copy(
+            mode = performanceMode,
+            backendLabel = perfHudBackendLabel,
+        )
+        tvPerfHudBody.text = PerfHudFormatter.format(snapshot, perfHudTexts())
+    }
+
+    private fun perfHudTexts() = PerfHudTexts(
+        generating = getString(R.string.perf_hud_generating),
+        idle = getString(R.string.perf_hud_idle),
+        modes = mapOf(
+            PerformanceMode.PERFORMANCE to getString(R.string.perf_mode_performance),
+            PerformanceMode.BALANCED to getString(R.string.perf_mode_balanced),
+            PerformanceMode.POWER_SAVER to getString(R.string.perf_mode_power_saver),
+        ),
+    )
+
+    private fun onGenerationStartedForHud() {
+        perfHudSnapshot = perfHudSnapshot.copy(generating = true)
+        renderPerfHud()
+    }
+
+    private fun onTurnMetricsForHud(diagnostics: MessageDiagnosticsSnapshot?, metrics: InferenceMetrics) {
+        perfHudSnapshot = PerfHudSnapshot(
+            backendLabel = perfHudBackendLabel,
+            mode = performanceMode,
+            generating = false,
+            ttftMs = diagnostics?.ttftMs ?: 0.0,
+            prefillTokensPerSecond = metrics.prefillTokensPerSecond,
+            decodeTokensPerSecond = metrics.decodeTokensPerSecond,
+            prefillTokens = metrics.prefillTokens ?: diagnostics?.prefillTokens ?: 0,
+            decodeTokens = metrics.decodeTokens ?: diagnostics?.decodeTokens ?: 0,
+            cachedTokens = diagnostics?.cachedTokens ?: 0,
+            kvUsedTokens = diagnostics?.kvUsedTokens ?: 0,
+            kvCapacityTokens = diagnostics?.kvCapacityTokens ?: 0,
+            peakRamMb = diagnostics?.peakVmHwmMb ?: diagnostics?.ramDeltaMb,
+        )
+        renderPerfHud()
     }
 
     /** Toolbar dropdown that changes [selectedModelId] only (lazy loading). */

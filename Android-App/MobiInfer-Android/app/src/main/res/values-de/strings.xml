@@ -1149,4 +1149,9 @@
     <string name="hw_chip_npu_unknown">NPU</string>
     <string name="hw_chip_vulkan">Vulkan</string>
     <string name="hw_chip_cpu">CPU</string>
+    <string name="perf_mode_performance">Leistung</string>
+    <string name="perf_mode_balanced">Ausgeglichen</string>
+    <string name="perf_mode_power_saver">Energiesparen</string>
+    <string name="perf_hud_generating">Generiere…</string>
+    <string name="perf_hud_idle">Noch keine Messwerte</string>
 </resources>

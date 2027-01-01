@@ -57,8 +57,6 @@ class ChatAdapter(
         // Minimum gap between forced rebinds of an unbound image row. Matches
         // the Activity's preview throttle: frames do not arrive faster anyway.
         private const val REBIND_INTERVAL_MS = 500L
-        // Coalesce bursts of tokens into a single text layout.
-        private const val STREAM_RENDER_INTERVAL_MS = 66L
 
         internal fun resolveChipsetLabel(
             soc: String,
@@ -216,7 +214,17 @@ class ChatAdapter(
     private var activeAiHolder: AiMessageViewHolder? = null
     private var activeAiId: Long = -1L
     private val streamRenderHandler = Handler(Looper.getMainLooper())
-    private var lastStreamRenderAt = 0L
+    private val streamPacer = StreamRenderPacer(nowMs = { SystemClock.elapsedRealtime() })
+
+    /**
+     * Minimum gap between streamed-text layouts. Driven by [PerformanceMode]
+     * through [PerformanceTuning.streamRenderIntervalMs]; clamped by the pacer.
+     */
+    var streamRenderIntervalMs: Long
+        get() = streamPacer.intervalMs
+        set(value) {
+            streamPacer.intervalMs = value
+        }
     private var latestStreamText: String? = null
     private var latestPrefillStatus: String? = null
     private var streamRenderScheduled = false
@@ -225,7 +233,7 @@ class ChatAdapter(
         val text = latestStreamText
         val holder = activeAiHolder
         if (text != null && holder != null) {
-            lastStreamRenderAt = SystemClock.elapsedRealtime()
+            streamPacer.onRendered()
             holder.updateText(text)
             onStreamingRender()
         }
@@ -303,7 +311,7 @@ class ChatAdapter(
         latestStreamText = null
         latestPrefillStatus = null
         streamRenderScheduled = false
-        lastStreamRenderAt = 0L
+        streamPacer.reset()
         activeAiId = -1L
         activeAiHolder = null
     }
@@ -438,13 +446,12 @@ class ChatAdapter(
         if (id != activeAiId || text == latestStreamText) return
         latestStreamText = text
         if (activeAiHolder == null || streamRenderScheduled) return
-        val now = SystemClock.elapsedRealtime()
-        val elapsed = now - lastStreamRenderAt
-        if (lastStreamRenderAt == 0L || elapsed >= STREAM_RENDER_INTERVAL_MS) {
+        val delayMs = streamPacer.nextDelayMs()
+        if (delayMs == 0L) {
             flushStreamRender.run()
         } else {
             streamRenderScheduled = true
-            streamRenderHandler.postDelayed(flushStreamRender, STREAM_RENDER_INTERVAL_MS - elapsed)
+            streamRenderHandler.postDelayed(flushStreamRender, delayMs)
         }
     }
 

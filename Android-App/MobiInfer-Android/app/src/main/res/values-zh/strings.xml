@@ -1213,4 +1213,9 @@
     <string name="hw_chip_npu_unknown">NPU</string>
     <string name="hw_chip_vulkan">Vulkan</string>
     <string name="hw_chip_cpu">CPU</string>
+    <string name="perf_mode_performance">性能</string>
+    <string name="perf_mode_balanced">均衡</string>
+    <string name="perf_mode_power_saver">省电</string>
+    <string name="perf_hud_generating">生成中…</string>
+    <string name="perf_hud_idle">还没有测量数据</string>
 </resources>
